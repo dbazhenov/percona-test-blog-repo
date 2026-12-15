@@ -2,7 +2,7 @@
 title: "Test run: publishing a post through the blog repository"
 id: blog-sync-test-run
 date: "2026-12-15T09:00:00-08:00"
-draft: false
+draft: true
 origin: percona
 description: "A short test post that checks the full path: a pull request from a fork, the preview, the merge, and the import into WordPress."
 authors:

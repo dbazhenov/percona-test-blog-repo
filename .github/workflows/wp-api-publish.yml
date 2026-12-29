@@ -1,0 +1,65 @@
+name: Publish to WordPress (API)
+
+# Pushes changed posts to WordPress through the REST API. No WordPress plugin.
+# Needs: repository variable WP_URL and WP_USER, secret WP_APP_PASSWORD,
+# optional variable WP_DEFAULT_AUTHOR (user id) and WP_STATUS (publish or draft).
+on:
+  push:
+    branches: [main]
+    paths: ["posts/**", "authors/**"]
+  workflow_dispatch:
+    inputs:
+      post_ids:
+        description: "Post ids, comma-separated. Empty = every post in the feed"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: show what would change, write nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wp-api-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.168.0"
+          extended: false
+      - name: Build and check the feed
+        run: make -C tools check
+      - name: Find changed posts
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+          MANUAL_IDS: ${{ inputs.post_ids }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "ids=$MANUAL_IDS" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ids=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- posts \
+            | sed -n 's#^posts/[0-9]\{4\}/\([^/]*\)/.*#\1#p' | sort -u | paste -sd, -)
+          echo "Changed posts: ${ids:-none}"
+          echo "ids=$ids" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: ${{ github.event_name == 'workflow_dispatch' || steps.changed.outputs.ids != '' }}
+        env:
+          WP_URL: ${{ vars.WP_URL }}
+          WP_USER: ${{ vars.WP_USER }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          WP_DEFAULT_AUTHOR: ${{ vars.WP_DEFAULT_AUTHOR }}
+          WP_STATUS: ${{ vars.WP_STATUS || 'publish' }}
+          POST_IDS: ${{ steps.changed.outputs.ids }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
+        run: python3 tools/scripts/wp-api-publish.py

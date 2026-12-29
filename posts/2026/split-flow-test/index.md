@@ -26,3 +26,7 @@ This post (updated on 29 December) checks the whole flow after the split: posts 
 ## Update
 
 This section was added in an edit to an existing post. After the merge it should replace the post body in WordPress.
+
+## Late change from git
+
+This paragraph was added in git after marketing edited the post. It must not reach WordPress.

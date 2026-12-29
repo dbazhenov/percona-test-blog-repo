@@ -9,6 +9,8 @@ Environment:
   WP_APP_PASSWORD   application password (Users > Profile > Application Passwords)
   WP_DEFAULT_AUTHOR WordPress user id used when an author is not found (optional)
   WP_STATUS         publish (default) or draft: status for new posts
+  WP_CREATE_AUTHORS 1 (default) creates missing authors (needs an administrator); 0 uses WP_DEFAULT_AUTHOR
+  WP_AUTHOR_MAP     optional lines "slug=user-id" linking git authors to existing WordPress users
   POST_IDS          comma-separated post ids to sync; empty means every post in the feed
   DRY_RUN           1 (default) prints what would change; 0 writes to WordPress
 
@@ -21,7 +23,12 @@ Rules:
   - draft: true in git moves a synced, unedited post to draft.
   - Categories must already exist in WordPress. Missing tags are created.
   - Images are uploaded to the Media Library once and linked from the body.
+  - Every git author gets a WordPress profile (name, bio, one link, photo);
+    the first author becomes the post author. A staff author is matched by
+    first.last@percona.com before a new user is created.
+  - The body is wrapped in a Custom HTML block so the block editor keeps it.
 """
+import secrets
 import base64
 import hashlib
 import json
@@ -37,11 +44,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "tools" / "public"
 MARKER_RE = re.compile(r"<!-- git-sync:id=([^;]+);hash=([0-9a-f]{12}) -->\n?")
+BLOCK_OPEN, BLOCK_CLOSE = "<!-- wp:html -->\n", "\n<!-- /wp:html -->"
 
 WP_URL = os.environ.get("WP_URL", "").rstrip("/")
 DRY = os.environ.get("DRY_RUN", "1") != "0"
 STATUS_NEW = os.environ.get("WP_STATUS", "publish")
 DEFAULT_AUTHOR = int(os.environ.get("WP_DEFAULT_AUTHOR") or 0)
+CREATE_AUTHORS = os.environ.get("WP_CREATE_AUTHORS", "1") != "0"
+AUTHOR_MAP = dict(
+    (k.strip(), int(v)) for k, v in
+    (line.split("=", 1) for line in os.environ.get("WP_AUTHOR_MAP", "").splitlines()
+     if "=" in line and not line.strip().startswith("#"))
+)
 AUTH = "Basic " + base64.b64encode(
     f"{os.environ.get('WP_USER', '')}:{os.environ.get('WP_APP_PASSWORD', '')}".encode()
 ).decode()
@@ -80,14 +94,36 @@ def fingerprint(title, excerpt, content):
     return hashlib.sha256("\x1f".join(map(norm, (title, excerpt, content))).encode()).hexdigest()[:12]
 
 
+def split_body(raw):
+    """Return (git id, hash, body) from a post we wrote, or None for any other post."""
+    m = MARKER_RE.search(raw)
+    if not m or raw[:m.start()].strip() not in ("", BLOCK_OPEN.strip()):
+        return None
+    body = raw[m.end():]
+    if body.endswith(BLOCK_CLOSE):
+        body = body[: -len(BLOCK_CLOSE)]
+    return m.group(1), m.group(2), body
+
+
+def wrap_body(pid, h, html):
+    return f"{BLOCK_OPEN}<!-- git-sync:id={pid};hash={h} -->\n{html}{BLOCK_CLOSE}"
+
+
+def plain(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html or "")).strip()
+
+
 def slug_of(post_id):
     return re.sub(r"^\d{4}-\d{2}-\d{2}-", "", post_id)
 
 
 class Lookup:
     def __init__(self):
+        self.notes = []
         self.categories = {c["name"]: c["id"] for c in api("GET", "categories", params={"per_page": 100, "_fields": "id,name"})}
         self.tags, self.users, self.media = {}, {}, {}
+        args = api("OPTIONS", "users").get("endpoints", [{}])
+        self.avatar_field = any("simple_local_avatar" in e.get("args", {}) for e in args)
 
     def tag(self, name):
         if name not in self.tags:
@@ -101,18 +137,48 @@ class Lookup:
         return self.tags[name]
 
     def user(self, author):
+        """Find or create the WordPress user for a git author and refresh the profile."""
         slug = author.get("slug", "")
-        if slug not in self.users:
-            uid = 0
+        if slug in self.users:
+            return self.users[slug]
+        uid, note = AUTHOR_MAP.get(slug, 0), ""
+        if not uid:
             hits = api("GET", "users", params={"slug": slug, "context": "edit", "_fields": "id"})
-            if hits:
-                uid = hits[0]["id"]
-            elif author.get("type") == "staff":
-                email = slug.replace("-", ".") + "@percona.com"
-                hits = [u for u in api("GET", "users", params={"search": email, "context": "edit", "_fields": "id,email"}) if u.get("email", "").lower() == email]
-                uid = hits[0]["id"] if hits else 0
-            self.users[slug] = uid
-        return self.users[slug]
+            uid = hits[0]["id"] if hits else 0
+        if not uid and author.get("type") == "staff":
+            email = slug.replace("-", ".") + "@percona.com"
+            hits = [u for u in api("GET", "users", params={"search": email, "context": "edit", "_fields": "id,email"})
+                    if u.get("email", "").lower() == email]
+            uid = hits[0]["id"] if hits else 0
+        name = author.get("name") or slug
+        first, _, last = name.partition(" ")
+        profile = {"name": name, "first_name": first, "last_name": last, "nickname": name}
+        if plain(author.get("bio")):
+            profile["description"] = plain(author["bio"])
+        link = author.get("github") or author.get("linkedin")
+        if link:
+            profile["url"] = link
+        if not uid:
+            if not CREATE_AUTHORS:
+                self.users[slug] = 0
+                return 0
+            if DRY:
+                self.users[slug] = -1
+                return -1
+            uid = api("POST", "users", dict(profile, username=slug, slug=slug, roles=["author"],
+                                            email=f"blog-author.{slug}@users.percona.invalid",
+                                            password=secrets.token_urlsafe(24)))["id"]
+            note = "created"
+        if not DRY:
+            if author.get("image") and self.avatar_field:
+                try:
+                    profile["simple_local_avatar"] = {"media_id": self.upload(f"author-{slug}", author["image"])[0]}
+                except WPError:
+                    pass
+            api("POST", f"users/{uid}", profile)
+        self.users[slug] = uid
+        self.notes.append(f"author {slug} {note or 'updated'} (user {uid})")
+        return uid
 
     def upload(self, post_id, web_path):
         if web_path in self.media:
@@ -150,15 +216,15 @@ def sync(post, lk):
     pid = post["id"]
     slug = post.get("slug") or slug_of(pid)
     existing = find_existing(slug)
-    marker = MARKER_RE.match(existing["content"]["raw"]) if existing else None
+    marker = split_body(existing["content"]["raw"]) if existing else None
 
     if existing and not marker:
         return "error", f"slug '{slug}' belongs to a WordPress post not created from git (id {existing['id']}); left untouched"
     if existing:
-        body_now = MARKER_RE.sub("", existing["content"]["raw"], count=1)
-        if marker.group(1) != pid:
-            return "error", f"slug '{slug}' is synced from another git id ({marker.group(1)})"
-        if fingerprint(existing["title"]["raw"], existing["excerpt"]["raw"], body_now) != marker.group(2):
+        git_id, old_hash, body_now = marker
+        if git_id != pid:
+            return "error", f"slug '{slug}' is synced from another git id ({git_id})"
+        if fingerprint(existing["title"]["raw"], existing["excerpt"]["raw"], body_now) != old_hash:
             return "skipped", f"edited in WordPress (post {existing['id']}); git changes not applied"
 
     if post.get("status") == "draft":
@@ -184,7 +250,10 @@ def sync(post, lk):
         else:
             notes.append(f"category '{c}' missing in WordPress")
     tags = [lk.tag(t) for t in post.get("tags", [])]
-    author = lk.user(post["authors"][0]) if post.get("authors") else 0
+    lk.notes = []
+    user_ids = [lk.user(a) for a in post.get("authors", [])]
+    notes += lk.notes
+    author = user_ids[0] if user_ids and user_ids[0] != 0 else 0  # -1: would be created (dry run)
     if not author:
         if not DEFAULT_AUTHOR:
             return "error", f"author '{post['authors'][0]['slug']}' not found and WP_DEFAULT_AUTHOR not set"
@@ -195,7 +264,7 @@ def sync(post, lk):
     payload = {
         "title": post["title"],
         "excerpt": post["excerpt"],
-        "content": f"<!-- git-sync:id={pid};hash={h} -->\n{html}",
+        "content": wrap_body(pid, h, html),
         "slug": slug,
         "categories": cats,
         "tags": [t for t in tags if t],
@@ -205,7 +274,7 @@ def sync(post, lk):
         payload["featured_media"] = featured
 
     if existing:
-        if marker.group(2) == h and existing["status"] != "draft":
+        if old_hash == h and existing["status"] != "draft":
             return "unchanged", f"post {existing['id']}"
         if existing["status"] == "draft":
             payload["status"] = STATUS_NEW

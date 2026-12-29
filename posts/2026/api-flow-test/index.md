@@ -1,7 +1,7 @@
 ---
 title: "Test: publishing through the WordPress REST API"
 id: api-flow-test
-date: "2026-12-29T10:00:00-08:00"
+date: "2026-12-29T02:47:46-08:00"
 draft: false
 origin: percona
 description: "A test post that goes through the whole flow: pull request, check, preview, merge, and publishing through the WordPress REST API."

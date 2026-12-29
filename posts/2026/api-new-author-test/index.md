@@ -16,7 +16,7 @@ images:
   - cover.png
 ---
 
-This post is written by an author who has no WordPress account yet. After the merge, the publishing workflow creates her profile, with name, bio, link and photo, then the post.
+This post is written by an author who had no WordPress account yet (edited after the tooling split). After the merge, the publishing workflow creates her profile, with name, bio, link and photo, then the post.
 
 ## What to check in WordPress
 

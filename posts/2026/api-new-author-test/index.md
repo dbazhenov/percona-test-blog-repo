@@ -2,7 +2,7 @@
 title: "Test: a new author and a new post from git"
 id: api-new-author-test
 date: "2026-12-29T03:28:12-08:00"
-draft: false
+draft: true
 origin: community
 description: "A test post by an author who does not exist in WordPress yet. The publishing workflow creates her profile and the post."
 authors:

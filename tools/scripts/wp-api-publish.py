@@ -136,9 +136,14 @@ class Lookup:
 
 
 def find_existing(slug):
-    hits = api("GET", "posts", params={"slug": slug, "status": "any", "context": "edit",
-                                       "_fields": "id,status,title,excerpt,content,link"})
-    return hits[0] if hits else None
+    # Find the id through the list, then read the single post: some plugins
+    # (Crayon on goat) rewrite code blocks with random tokens in list responses,
+    # which would make every post look edited in WordPress.
+    hits = api("GET", "posts", params={"slug": slug, "status": "any", "_fields": "id"})
+    if not hits:
+        return None
+    return api("GET", f"posts/{hits[0]['id']}", params={"context": "edit",
+                                                     "_fields": "id,status,title,excerpt,content,link"})
 
 
 def sync(post, lk):

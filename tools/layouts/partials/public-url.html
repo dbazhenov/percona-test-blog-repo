@@ -1,3 +1,0 @@
-{{- $slug := . -}}
-{{- $public := site.Params.publicBase | default site.BaseURL -}}
-{{- return printf "%s/%s/" (strings.TrimSuffix "/" $public) $slug -}}

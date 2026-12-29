@@ -172,7 +172,10 @@ class Lookup:
         if not DRY:
             if author.get("image") and self.avatar_field:
                 try:
-                    profile["simple_local_avatar"] = {"media_id": self.upload(f"author-{slug}", author["image"])[0]}
+                    media_id = self.upload(f"author-{slug}", author["image"])[0]
+                    # Simple Local Avatars only accepts an image uploaded by that user.
+                    api("POST", f"media/{media_id}", {"author": uid})
+                    profile["simple_local_avatar"] = {"media_id": media_id}
                 except WPError:
                     pass
             api("POST", f"users/{uid}", profile)

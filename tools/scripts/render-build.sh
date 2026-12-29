@@ -33,7 +33,7 @@ esac
 changed_posts() {
   pr=$(printf '%s' "$BASE" | sed -n 's/.*-pr-\([0-9][0-9]*\)\..*/\1/p')
   [ -n "$pr" ] || return 0
-  repo=https://github.com/dbazhenov/percona-test-blog-repo.git
+  repo=https://github.com/fhanapercona/percona-test-blog-repo.git
   unshallow=
   if [ "$(git -C "$ROOT" rev-parse --is-shallow-repository 2>/dev/null)" = "true" ]; then
     unshallow=--unshallow

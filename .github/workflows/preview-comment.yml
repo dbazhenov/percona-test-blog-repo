@@ -22,7 +22,7 @@ jobs:
         with:
           script: |
             const pr = context.payload.pull_request.number
-            const origin = `https://percona-test-blog-repo-pr-${pr}.onrender.com`
+            const origin = `https://fh-blog-preview-pr-${pr}.onrender.com`
             const marker = '<!-- render-preview -->'
 
             function unquote(value) {

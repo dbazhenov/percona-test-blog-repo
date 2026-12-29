@@ -16,9 +16,13 @@ images:
   - cover.png
 ---
 
-This post checks the whole flow after the split: posts live on `main`, and the build and publishing tooling lives on the `tools` branch.
+This post (updated on 29 December) checks the whole flow after the split: posts live on `main`, and the build and publishing tooling lives on the `tools` branch.
 
 ## What should happen
 
 1. The check and the preview fetch the tooling from the `tools` branch.
 2. After the merge, the publisher creates the author Marta Lis and this post as a draft.
+
+## Update
+
+This section was added in an edit to an existing post. After the merge it should replace the post body in WordPress.

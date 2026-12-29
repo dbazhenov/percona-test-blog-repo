@@ -64,7 +64,7 @@ authors:
 categories:
   - MySQL
 tags:
-  - replication
+  - Replication
 images:
   - cover.png
 ```
@@ -72,13 +72,14 @@ images:
 - `id`: the folder name. A short version of the title, three to six lowercase words with hyphens: `replication-lag-pt-heartbeat`, not the whole title and not the draft's filename. No date in it. Set it once and never change it: a new `id` makes a new post.
 - `slug`: leave it out. The public address is `percona.com/blog/<id>/`.
 - `date`: any time near today. It is only for the preview. The real date is written when the post is published.
+- `keep_date: true`: only for an older post moved here from another blog. It keeps the original `date`. Leave it out of a new post.
 - `draft: false` for a post that should be published.
 - `origin`: follows the author, not the topic. A `staff` author writes `percona` posts, a `community` author writes `community` posts.
 - `description`: one or two sentences. The author's opening lines, lightly trimmed, are fine.
 - `authors`: author ids, not display names. A `percona` post lists only `staff` authors.
 - `categories`: one to three names, copied exactly from `tools/data/wp-categories.txt`. Start with the database, then a Percona product or a topic if the post is about one. Do not invent a name. If nothing fits, say so in the pull request.
-- `tags`: two to five. Reuse the spelling other posts already use. Do not repeat the category, the author's name, or the word Percona alone. Product names such as `Percona Toolkit` or `pt-heartbeat` are good tags.
-- `images`: the first file is the cover, 1200×630. Do not list an inline picture here. If there is no cover yet, leave `images` out entirely and say so in the pull request.
+- `tags`: two to five, only from [`wp-tags.txt`](https://github.com/fhanapercona/percona-test-blog-repo/blob/tools/tools/data/wp-tags.txt). A tag that is not listed is left out when the post is published, so do not invent one. If an important tag is missing, say so in the pull request. Do not repeat the category, the author's name, or the word Percona alone.
+- `images`: the first file is the cover, 1200×630. It becomes the featured image. Do not list an inline picture here. If there is no cover yet, leave `images` out entirely and say so in the pull request.
 
 ## Text
 

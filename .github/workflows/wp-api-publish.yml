@@ -3,7 +3,8 @@ name: Publish to WordPress (API)
 # Pushes changed posts to WordPress through the REST API. No WordPress plugin.
 # Needs: repository variable WP_URL and WP_USER, secret WP_APP_PASSWORD,
 # optional variables WP_DEFAULT_AUTHOR (user id), WP_STATUS (publish or draft),
-# WP_CREATE_AUTHORS (1 or 0) and WP_AUTHOR_MAP (lines slug=user-id).
+# WP_CREATE_AUTHORS (1 or 0), WP_AUTHOR_MAP (lines slug=user-id) and
+# WP_COMMUNITY_TYPE (author-type slug for community authors, default community).
 on:
   push:
     branches: [main]
@@ -71,6 +72,7 @@ jobs:
           WP_STATUS: ${{ vars.WP_STATUS || 'publish' }}
           WP_CREATE_AUTHORS: ${{ vars.WP_CREATE_AUTHORS || '1' }}
           WP_AUTHOR_MAP: ${{ vars.WP_AUTHOR_MAP }}
+          WP_COMMUNITY_TYPE: ${{ vars.WP_COMMUNITY_TYPE }}
           POST_IDS: ${{ steps.changed.outputs.ids }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
         run: python3 tools/scripts/wp-api-publish.py

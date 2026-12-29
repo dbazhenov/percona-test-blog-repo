@@ -41,8 +41,8 @@ authors:
 categories:
   - MySQL
 tags:
-  - replication
-  - pt-heartbeat
+  - Replication
+  - Percona Toolkit
 images:
   - cover.png
 ---
@@ -53,13 +53,14 @@ images:
 | `title` | Yes | The title of the post. It becomes the heading of the page. |
 | `id` | Yes | The folder name. Never change it after publication: a new `id` makes a new post. It is also the address: `percona.com/blog/<id>/`. |
 | `date` | Yes | Any time near today. It is only for the preview. The real date is set when the post is published. |
+| `keep_date` | No | `true` only for an older post moved here from another blog. It is published with the `date` above instead of today's. |
 | `draft` | Yes | `false` to publish. `true` keeps the post off the blog. |
 | `origin` | Yes | `percona` for Perconians, `community` for community authors. |
 | `description` | No | One or two sentences for the post list. Without it, the first paragraph is used. |
 | `authors` | Yes | Author ids from `authors/`, not display names. A `percona` post lists only `staff` authors. |
 | `categories` | Yes | One to three names from the list below. |
-| `tags` | No | Two to five tags. See below. |
-| `images` | Yes | The cover first. If you have no cover, leave `images` out and say so in the pull request; the team will make one. |
+| `tags` | No | Two to five tags from the list. See below. |
+| `images` | Yes | The cover first. Only this picture becomes the featured image; pictures in the text do not. If you have no cover, leave `images` out and say so in the pull request; the team will make one. |
 
 To take a published post down, set `draft: true` and keep the file. Deleting the file leaves the post on the blog.
 
@@ -78,8 +79,10 @@ Start with the database. Add a product or a topic only if the post is about it. 
 ## Tags
 
 - Two to five tags.
-- Reuse the spelling other posts already use. One tag `Benchmarks` is useful; `Benchmarks`, `Benchmarking`, and `benchmark` side by side are not.
-- Name the tool or feature: `pgvector`, `InnoDB`, `replication`, `Percona Toolkit`.
+- Pick them from [`wp-tags.txt`](https://github.com/fhanapercona/percona-test-blog-repo/blob/tools/tools/data/wp-tags.txt), the popular tags that already exist on percona.com/blog. Upper and lower case do not matter.
+- A tag that is not on the list is left out when the post is published. The check names it, but does not fail.
+- Name the tool or feature: `InnoDB`, `Replication`, `Percona Toolkit`.
+- If a tag is missing and more posts will use it, ask in the pull request. The blog team creates it in WordPress and adds it to the list.
 - Do not repeat the category, your name, or the word Percona alone.
 
 ## Text

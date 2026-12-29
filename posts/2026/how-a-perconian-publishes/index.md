@@ -162,10 +162,10 @@ categories:
 
 ### Choosing tags
 
-Tags are free text, and the import creates any tag that does not exist yet. That is useful, and it is also how a blog ends up with `Benchmarking`, `Benchmarks`, and `benchmark` as three separate tags. This repository already has that one, and `OpenSource` next to `Opensource`.
+Tags come from a [list](https://github.com/fhanapercona/percona-test-blog-repo/blob/tools/tools/data/wp-tags.txt) of popular tags that already exist on percona.com/blog. A tag that is not on the list is left out when the post is published, and nothing new is created in WordPress. Without that rule a blog ends up with `Benchmarking`, `Benchmarks`, and `benchmark` as three separate tags.
 
 - Use two to five tags. More than that stops helping.
-- Before you add a tag, look at what other posts already use, and reuse the same spelling.
+- If a tag you need is missing and more posts will use it, ask in the pull request.
 - Name the tool or feature: `pgvector`, `Percona Operator for PostgreSQL`, `InnoDB`, `replication`.
 - Do not repeat the category as a tag. A PostgreSQL post does not need a `PostgreSQL` tag.
 - Do not tag your own name, the company, or words like `database` that fit every post.

@@ -65,7 +65,12 @@ def api(method, path, body=None, params=None, raw=None, headers=None):
         req.add_header(k, v)
     try:
         with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read() or b"null")
+            raw_body = r.read()
+            try:
+                return json.loads(raw_body or b"null")
+            except json.JSONDecodeError:
+                snippet = re.sub(r"\s+", " ", raw_body[:400].decode(errors="replace"))
+                raise WPError(f"{method} {path}: HTTP {r.status} {r.headers.get('Content-Type')} from {r.geturl()} is not JSON: {snippet}")
     except urllib.error.HTTPError as e:
         raise WPError(f"{method} {path}: HTTP {e.code} {e.read()[:300].decode(errors='replace')}")
 
@@ -219,7 +224,10 @@ def main():
     if wanted - {p["id"] for p in posts}:
         print("not in feed:", ", ".join(sorted(wanted - {p["id"] for p in posts})))
     print(f"{'DRY RUN' if DRY else 'LIVE'}: {len(posts)} post(s) -> {WP_URL}")
-    lk = Lookup()
+    try:
+        lk = Lookup()
+    except WPError as e:
+        sys.exit(f"cannot read WordPress: {e}")
     failed = False
     for p in posts:
         try:

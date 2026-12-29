@@ -14,9 +14,9 @@ def fail(message: str) -> None:
     sys.exit(1)
 
 
-def categories() -> set[str]:
+def names_in(filename: str) -> set[str]:
     names = set()
-    for line in (APP / "data" / "wp-categories.txt").read_text().splitlines():
+    for line in (APP / "data" / filename).read_text().splitlines():
         line = line.strip()
         if line and not line.startswith("#"):
             names.add(line)
@@ -62,7 +62,8 @@ def main() -> None:
     if asset_base.startswith("http://"):
         fail("asset_base in the public feed must not be http")
 
-    allowed = categories()
+    allowed = names_in("wp-categories.txt")
+    allowed_tags = {name.lower() for name in names_in("wp-tags.txt")}
     seen_ids = set()
     seen_slugs = set()
     publish_keys = {
@@ -111,6 +112,9 @@ def main() -> None:
         for category in post["categories"]:
             if category not in allowed:
                 fail(f"{post_id} uses unknown category {category!r}. Use a name from tools/data/wp-categories.txt, or open an issue to add one.")
+        unknown = [tag for tag in post["tags"] if tag.lower() not in allowed_tags]
+        if unknown:
+            print(f"WARN {post_id}: not in tools/data/wp-tags.txt, will be left out: {', '.join(unknown)}")
         for author in post["authors"]:
             slug = author.get("slug", "")
             page = ROOT / "authors" / slug / "index.md"

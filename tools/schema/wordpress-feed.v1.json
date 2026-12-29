@@ -51,6 +51,7 @@
               "slug": { "type": "string", "minLength": 1 },
               "title": { "type": "string", "minLength": 1 },
               "date": { "type": "string", "minLength": 1, "description": "Publication date. The publish workflow writes the build time here the first time a post is published." },
+              "keep_date": { "const": true, "description": "Present when the post keeps the date from git, for a post moved from another blog." },
               "excerpt": { "type": "string" },
               "html": { "type": "string", "minLength": 1 },
               "tags": { "type": "array", "items": { "type": "string" } },

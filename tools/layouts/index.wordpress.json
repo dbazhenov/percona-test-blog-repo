@@ -55,7 +55,7 @@
         {{- end -}}
       {{- end -}}
     {{- end -}}
-    {{- $posts = $posts | append (dict
+    {{- $entry := dict
       "id" $id
       "status" "publish"
       "slug" $slug
@@ -70,7 +70,11 @@
       "image" ($image | default "")
       "path" $post.File.Path
       "expected_url" (partial "public-url.html" $slug)
-    ) -}}
+    -}}
+    {{- if eq (string $post.Params.keep_date) "true" -}}
+      {{- $entry = merge $entry (dict "keep_date" true) -}}
+    {{- end -}}
+    {{- $posts = $posts | append $entry -}}
   {{- end -}}
 {{- end -}}
 {{- dict

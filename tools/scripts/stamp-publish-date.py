@@ -2,6 +2,7 @@
 """Write the publication date into posts this push publishes for the first time.
 
 A post that was already published keeps its date. Drafts are left alone.
+A post with keep_date: true, moved here from another blog, keeps its date too.
 The workflow runs this before building the feed, then commits the result
 only after that build succeeds.
 """
@@ -27,6 +28,10 @@ def front_matter(text: str) -> str:
 
 def is_draft(text: str) -> bool:
     return re.search(r'(?m)^draft:\s*["\']?true["\']?\s*$', front_matter(text)) is not None
+
+
+def keeps_date(text: str) -> bool:
+    return re.search(r'(?m)^keep_date:\s*["\']?true["\']?\s*$', front_matter(text)) is not None
 
 
 def set_date(text: str, stamp: str) -> str | None:
@@ -91,7 +96,7 @@ def main() -> None:
         if status.startswith("R") or status.startswith("C"):
             continue
         current = (ROOT / path).read_text() if (ROOT / path).is_file() else ""
-        if current == "" or is_draft(current):
+        if current == "" or is_draft(current) or keeps_date(current):
             continue
         previous = git_show(base, path) if status.startswith("M") else None
         if previous is not None and not is_draft(previous):

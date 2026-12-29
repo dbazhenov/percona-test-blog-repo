@@ -1,0 +1,78 @@
+# Tags a post can use, spelled exactly as they exist on percona.com/blog.
+# A tag that is not listed here is reported by the check and left out when the
+# post is published. The publisher never creates a tag in WordPress.
+#
+# The list was picked by hand in December 2026 from tags used by at least 5 posts,
+# or by at least 3 of the latest 300. Names of people and duplicates are left out:
+# use Backups, not backup; Benchmarks, not Benchmarking.
+# To add a tag, create it in WordPress first, then add it here.
+# Lines starting with # are comments.
+
+# Databases
+MySQL
+MariaDB
+PostgreSQL
+MongoDB
+Valkey
+Redis
+InnoDB
+MyRocks
+RocksDB
+WiredTiger
+
+# Percona products and tools
+Percona Server for MySQL
+percona server for MongoDB
+Percona XtraDB Cluster
+Percona XtraBackup
+Percona Backup for MongoDB
+Percona ClusterSync for MongoDB
+Percona Monitoring and Management
+Percona Operator for MySQL
+Percona Operator for PostgreSQL
+percona operator for MongoDB
+Percona Toolkit
+pt-online-schema-change
+ProxySQL
+
+# Other tools
+Ansible
+AWS
+Docker
+GitHub
+mydumper
+Patroni
+pgBackRest
+Python
+sysbench
+Terraform
+
+# Topics
+AI
+Backups
+Benchmarks
+cloud
+Community
+CVE
+Database Migration
+encryption
+galera
+group replication
+High Availability
+indexing
+json
+Kubernetes
+Kubernetes Operator
+Monitoring
+Open Source
+Optimizer
+partitioning
+Performance
+point in time recovery
+Replication
+security
+sharding
+Storage Engine
+Tuning
+Upgrade
+Vector Search
